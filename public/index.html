@@ -1609,22 +1609,30 @@ h1.ph+.sub+.fsub{margin-top:-18px}
       f.insertBefore(t.cloneNode(true),f.lastElementChild);
     });
   })();
-  /* type the masthead out once per visit, like a command at the prompt */
+  /* type the masthead out on every page load and every section change, like a command at the prompt */
   (function(){
-    var el=document.querySelector('.ed-type');if(!el)return;
-    var seen=false;try{seen=sessionStorage.getItem('mastTyped')==='1';sessionStorage.setItem('mastTyped','1')}catch(e){}
-    if(seen||reduce)return;
+    var el=document.querySelector('.ed-type');if(!el||reduce)return;
     var text=el.textContent;el.parentNode.setAttribute('aria-label',text);el.setAttribute('aria-hidden','true');el.textContent='';
     var cs=text.split('').map(function(c){var s=document.createElement('span');s.className='ch';s.textContent=c;el.appendChild(s);return s});
-    el.classList.add('typing');cs[0].classList.add('cur0');
-    var i=0;
-    function step(){
-      cs[0].classList.remove('cur0');if(i>0)cs[i-1].classList.remove('cur');
-      cs[i].classList.add('on','cur');i++;
-      if(i<cs.length)setTimeout(step,65+Math.random()*55);
-      else setTimeout(function(){cs[i-1].classList.remove('cur');el.classList.remove('typing')},2600);
+    var timer=null,last=null;
+    function play(delay){
+      clearTimeout(timer);
+      cs.forEach(function(s){s.classList.remove('on','cur','cur0')});
+      el.classList.add('typing');cs[0].classList.add('cur0');
+      var i=0;
+      function step(){
+        cs[0].classList.remove('cur0');if(i>0)cs[i-1].classList.remove('cur');
+        cs[i].classList.add('on','cur');i++;
+        if(i<cs.length)timer=setTimeout(step,65+Math.random()*55);
+        else timer=setTimeout(function(){cs[i-1].classList.remove('cur');el.classList.remove('typing')},2600);
+      }
+      timer=setTimeout(step,delay);
     }
-    setTimeout(step,650);
+    play(650);last=location.hash;
+    window.addEventListener('hashchange',function(){
+      if(location.hash===last)return;last=location.hash;   /* same section: no replay */
+      play(250);
+    });
   })();
   route();
 })();
